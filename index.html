@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYCRED · Weather</title>
+  <meta name="description" content="Check the sky's credit score before you step out." />
+  <style>
+    :root {
+      --bg: #08070d;
+      --bg-2: #0e0c17;
+      --card: #141221;
+      --card-2: #1b1830;
+      --stroke: rgba(255, 255, 255, 0.08);
+      --stroke-2: rgba(255, 255, 255, 0.14);
+      --text: #f4f2ff;
+      --muted: #9b94b8;
+      --muted-2: #6f6990;
+      --gold: #e9c46a;
+      --gold-2: #f4d58d;
+      --purple: #8a5cf6;
+      --purple-2: #a985ff;
+      --red: #ff6b6b;
+      --grad: linear-gradient(120deg, var(--gold) 0%, var(--purple) 100%);
+      --radius: 22px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(138, 92, 246, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 110% 10%, rgba(233, 196, 106, 0.12), transparent 55%),
+        var(--bg);
+      min-height: 100%;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      padding: 28px 18px 48px;
+    }
+
+    .shell { width: 100%; max-width: 480px; }
+
+    /* ---------- Header ---------- */
+    header { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .logo {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: var(--grad);
+      display: grid; place-items: center;
+      font-size: 22px;
+      box-shadow: 0 8px 24px rgba(138, 92, 246, 0.35);
+    }
+
+    .wordmark { font-size: 22px; font-weight: 800; letter-spacing: 1.5px; }
+    .wordmark .cred { color: var(--gold); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      color: var(--muted);
+      border: 1px solid var(--stroke-2);
+      padding: 7px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--purple-2); box-shadow: 0 0 10px var(--purple-2); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .tagline { font-size: 14px; color: var(--muted); line-height: 1.5; }
+    .tagline .accent {
+      background: var(--grad);
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent; color: transparent;
+      font-weight: 700;
+    }
+
+    /* ---------- Search ---------- */
+    .search { display: flex; gap: 10px; margin-bottom: 16px; }
+    .search input {
+      flex: 1; min-width: 0;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--stroke); border-radius: 14px;
+      padding: 15px 16px; font-size: 15px; font-family: var(--font);
+      outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .search input::placeholder { color: var(--muted-2); }
+    .search input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(138,92,246,0.18); }
+    .search button {
+      border: none; border-radius: 14px; cursor: pointer;
+      padding: 0 22px; font-size: 15px; font-weight: 700; color: #140f22;
+      background: var(--grad); font-family: var(--font);
+      transition: transform .12s, opacity .2s;
+    }
+    .search button:hover { transform: translateY(-1px); }
+    .search button:active { transform: translateY(0); }
+    .search button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* ---------- Chips ---------- */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .chip {
+      border: 1px solid var(--stroke); background: var(--card);
+      color: var(--muted); border-radius: 999px;
+      padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: var(--font); transition: all .18s;
+    }
+    .chip:hover { color: var(--text); border-color: var(--stroke-2); }
+    .chip.active {
+      color: #140f22; border-color: transparent;
+      background: var(--grad);
+      box-shadow: 0 6px 18px rgba(138,92,246,0.3);
+    }
+
+    /* ---------- Status ---------- */
+    .status { text-align: center; padding: 34px 10px; color: var(--muted); font-size: 14px; }
+    .status.error { color: var(--red); }
+    .spinner {
+      width: 34px; height: 34px; margin: 0 auto 14px;
+      border: 3px solid rgba(233,196,106,0.2); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+
+    /* ---------- Card ---------- */
+    .card {
+      background: linear-gradient(160deg, var(--card-2), var(--card));
+      border: 1px solid var(--stroke); border-radius: var(--radius);
+      padding: 24px; margin-bottom: 18px; position: relative; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      animation: rise .45s cubic-bezier(.2,.8,.2,1);
+    }
+    .card::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(500px 220px at 85% -20%, rgba(138,92,246,0.22), transparent 60%);
+      pointer-events: none;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; position: relative; }
+    .loc .city { font-size: 26px; font-weight: 800; line-height: 1.1; }
+    .loc .region { font-size: 13px; color: var(--muted); margin-top: 5px; }
+    .loc .time { font-size: 12px; color: var(--muted-2); margin-top: 8px; letter-spacing: .3px; }
+    .cond-icon { width: 66px; height: 66px; flex-shrink: 0; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+
+    .temp-row { display: flex; align-items: baseline; gap: 14px; margin: 22px 0 4px; position: relative; }
+    .temp { font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+    .temp .deg { font-size: 30px; color: var(--muted); font-weight: 700; }
+    .cond-text { font-size: 15px; color: var(--text); font-weight: 600; }
+    .feels { font-size: 13px; color: var(--muted); margin-bottom: 20px; position: relative; }
+
+    .mood {
+      display: flex; align-items: center; gap: 13px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--stroke); border-radius: 16px;
+      padding: 14px 16px; margin-bottom: 20px; position: relative;
+    }
+    .mood .emoji { font-size: 30px; line-height: 1; }
+    .mood .label { font-size: 15px; font-weight: 700; }
+    .mood .advice { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; position: relative; }
+    .stat {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--stroke);
+      border-radius: 14px; padding: 14px 12px; text-align: center;
+    }
+    .stat .k { font-size: 11px; color: var(--muted-2); letter-spacing: .6px; text-transform: uppercase; }
+    .stat .v { font-size: 19px; font-weight: 800; margin-top: 6px; }
+    .stat .u { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    /* ---------- JSON ---------- */
+    .json-wrap {
+      background: var(--card); border: 1px solid var(--stroke);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .tabs { display: flex; border-bottom: 1px solid var(--stroke); position: relative; }
+    .tab {
+      flex: 1; background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 13px; font-weight: 600; font-family: var(--font);
+      padding: 14px; transition: color .2s;
+    }
+    .tab.active { color: var(--text); }
+    .tab.active::after {
+      content: ""; position: absolute; bottom: -1px; height: 2px;
+      background: var(--grad); border-radius: 2px;
+    }
+    .tab:nth-child(1).active::after { left: 0; width: 50%; }
+    .tab:nth-child(2).active::after { left: 50%; width: 50%; }
+
+    .json-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; }
+    .json-head span { font-size: 11px; color: var(--muted-2); letter-spacing: .5px; text-transform: uppercase; }
+    .copy {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--stroke);
+      color: var(--muted); border-radius: 8px; padding: 6px 12px;
+      font-size: 12px; font-weight: 600; cursor: pointer; font-family: var(--font);
+      transition: all .18s;
+    }
+    .copy:hover { color: var(--text); border-color: var(--stroke-2); }
+    .copy.done { color: var(--gold); border-color: var(--gold); }
+
+    pre {
+      max-height: 320px; overflow: auto; margin: 10px 16px 16px;
+      font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px; line-height: 1.6; color: #cdebc9;
+      white-space: pre; tab-size: 2;
+    }
+    pre::-webkit-scrollbar { width: 8px; height: 8px; }
+    pre::-webkit-scrollbar-thumb { background: var(--stroke-2); border-radius: 8px; }
+
+    footer { text-align: center; margin-top: 26px; font-size: 12px; color: var(--muted-2); line-height: 1.6; }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Header -->
+    <header>
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">☁️</div>
+          <div class="wordmark">SKY<span class="cred">CRED</span></div>
+        </div>
+        <div class="badge"><span class="dot"></span>LIVE WEATHER</div>
+      </div>
+      <p class="tagline">Check the sky's <span class="accent">credit score</span> before you step out.</p>
+    </header>
+
+    <!-- Search -->
+    <div class="search">
+      <input id="cityInput" type="text" placeholder="Enter a city name..." autocomplete="off" />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <!-- Chips -->
+    <div class="chips" id="chips"></div>
+
+    <!-- Status -->
+    <div class="status hidden" id="status"></div>
+
+    <!-- Card -->
+    <div class="card hidden" id="card">
+      <div class="card-top">
+        <div class="loc">
+          <div class="city" id="city"></div>
+          <div class="region" id="region"></div>
+          <div class="time" id="time"></div>
+        </div>
+        <img class="cond-icon" id="condIcon" alt="" />
+      </div>
+      <div class="temp-row">
+        <div class="temp"><span id="temp"></span><span class="deg">°C</span></div>
+        <div class="cond-text" id="condText"></div>
+      </div>
+      <div class="feels" id="feels"></div>
+
+      <div class="mood">
+        <div class="emoji" id="moodEmoji"></div>
+        <div>
+          <div class="label" id="moodLabel"></div>
+          <div class="advice" id="moodAdvice"></div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Humidity</div><div class="v"><span id="humidity"></span><span class="u">%</span></div></div>
+        <div class="stat"><div class="k">Wind</div><div class="v"><span id="wind"></span><span class="u"> kph</span></div></div>
+        <div class="stat"><div class="k">UV Index</div><div class="v" id="uv"></div></div>
+      </div>
+    </div>
+
+    <!-- JSON -->
+    <div class="json-wrap hidden" id="jsonWrap">
+      <div class="tabs">
+        <button class="tab active" data-tab="formatted">Formatted JSON</button>
+        <button class="tab" data-tab="raw">Raw JSON</button>
+      </div>
+      <div class="json-head">
+        <span id="jsonLabel">Formatted · 2-space indent</span>
+        <button class="copy" id="copyBtn">Copy</button>
+      </div>
+      <pre id="jsonBox"></pre>
+    </div>
+
+    <footer>
+      Powered by <a href="https://www.weatherapi.com/" target="_blank" rel="noopener">WeatherAPI.com</a>
+      · Not a real credit score, just vibes.
+    </footer>
+  </div>
+
+  <script>
+    const CITIES = ["Mumbai","Delhi","Bengaluru","Hyderabad","Chennai","Kolkata","Pune","Ahmedabad","New York","London"];
+
+    const el = (id) => document.getElementById(id);
+    const input = el("cityInput");
+    const searchBtn = el("searchBtn");
+    const chipsWrap = el("chips");
+    const statusEl = el("status");
+    const card = el("card");
+    const jsonWrap = el("jsonWrap");
+
+    let lastData = null;
+    let activeTab = "formatted";
+
+    // ---------- Mood rules (FR-12) ----------
+    // Uses unrounded temp_c, humidity, wind_kph. First match wins.
+    function getMood(tempC, humidity, windKph) {
+      if (tempC >= 36) return { emoji: "🔥", label: "Scorching Mode", advice: "Blazing hot — hydrate and stay indoors." };
+      if (tempC <= 8)  return { emoji: "🥶", label: "Freeze Frame", advice: "Bone-chilling cold — bundle up tight." };
+      if (tempC >= 20 && tempC <= 28 && humidity < 60 && windKph < 15)
+                       return { emoji: "😎", label: "Blissful & Breezy", advice: "Textbook perfect weather — go outside." };
+      if (humidity >= 80) return { emoji: "💦", label: "Sticky Situation", advice: "Heavy, humid air — expect some sweat." };
+      if (windKph >= 30)  return { emoji: "🌪️", label: "Wild & Windy", advice: "Strong gusts — hold onto your hat." };
+      if (tempC > 28)     return { emoji: "☀️", label: "Warm & Sunny", advice: "Pleasant warmth, light layers work." };
+      if (tempC < 20)     return { emoji: "🧥", label: "Cool & Crisp", advice: "A light jacket will serve you well." };
+      return { emoji: "🙂", label: "Mild Mood", advice: "Nothing extreme — a balanced day ahead." };
+    }
+
+    // ---------- Render chips (FR-7) ----------
+    CITIES.forEach((name) => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = name;
+      b.dataset.city = name;
+      b.addEventListener("click", () => {
+        input.value = name;           // FR-8: chip fills the input
+        setActiveChip(name);
+        fetchWeather(name);
+      });
+      chipsWrap.appendChild(b);
+    });
+
+    function setActiveChip(name) {
+      [...chipsWrap.children].forEach((c) =>
+        c.classList.toggle("active", c.dataset.city === name)
+      );
+    }
+
+    // ---------- States ----------
+    function showStatus(msg, isError) {
+      card.classList.add("hidden");
+      jsonWrap.classList.add("hidden");
+      statusEl.className = "status" + (isError ? " error" : "");
+      statusEl.innerHTML = isError ? msg : `<div class="spinner"></div>${msg}`;
+    }
+    function hideStatus() { statusEl.classList.add("hidden"); }
+
+    // ---------- Fetch (FR-9, states & errors) ----------
+    async function fetchWeather(city) {
+      showStatus(`Fetching weather for ${city}…`, false);
+      try {
+        const res = await fetch(`/api/weather?q=${encodeURIComponent(city)}`);
+        let data;
+        try { data = await res.json(); }
+        catch { throw new Error("network"); }
+
+        if (!res.ok || data.error) {
+          const msg = (data && data.error && data.error.message) || "Could not fetch weather for that location.";
+          showStatus(msg, true);
+          return;
+        }
+        render(data);
+      } catch (e) {
+        showStatus("Network error — could not reach the weather service.", true);
+      }
+    }
+
+    // ---------- Render card (FR-10..14) ----------
+    function render(data) {
+      lastData = data;
+      const loc = data.location, cur = data.current;
+
+      el("city").textContent = loc.name;
+      el("region").textContent = [loc.region, loc.country].filter(Boolean).join(", ");
+      el("time").textContent = "Local time: " + loc.localtime; // YYYY-MM-DD HH:mm, city timezone
+      el("condIcon").src = (cur.condition.icon || "").startsWith("//") ? "https:" + cur.condition.icon : cur.condition.icon;
+      el("condIcon").alt = cur.condition.text;
+
+      el("temp").textContent = Math.round(cur.temp_c);
+      el("condText").textContent = cur.condition.text;
+      el("feels").textContent = `Feels like ${Math.round(cur.feelslike_c)}°C`;
+
+      const mood = getMood(cur.temp_c, cur.humidity, cur.wind_kph);
+      el("moodEmoji").textContent = mood.emoji;
+      el("moodLabel").textContent = mood.label;
+      el("moodAdvice").textContent = mood.advice;
+
+      el("humidity").textContent = cur.humidity;
+      el("wind").textContent = cur.wind_kph;   // unrounded
+      el("uv").textContent = cur.uv;           // raw
+
+      renderJson();
+
+      hideStatus();
+      card.classList.remove("hidden");
+      jsonWrap.classList.remove("hidden");
+    }
+
+    // ---------- JSON tabs (FR-14) ----------
+    function renderJson() {
+      if (!lastData) return;
+      el("jsonBox").textContent = activeTab === "formatted"
+        ? JSON.stringify(lastData, null, 2)
+        : JSON.stringify(lastData);
+      el("jsonLabel").textContent = activeTab === "formatted" ? "Formatted · 2-space indent" : "Raw · minified";
+    }
+
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        activeTab = t.dataset.tab;
+        renderJson();
+      });
+    });
+
+    el("copyBtn").addEventListener("click", async () => {
+      const text = el("jsonBox").textContent;
+      try { await navigator.clipboard.writeText(text); } catch {}
+      const btn = el("copyBtn");
+      btn.textContent = "Copied!";
+      btn.classList.add("done");
+      setTimeout(() => { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1200);
+    });
+
+    // ---------- Search handlers (FR-3..6) ----------
+    function doSearch() {
+      const q = input.value.trim();
+      if (!q) return;              // FR-5: empty does nothing
+      setActiveChip(null);          // FR-6: typed search clears active chip
+      fetchWeather(q);
+    }
+    searchBtn.addEventListener("click", doSearch);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+
+    // ---------- Default load (FR-9) ----------
+    input.value = "Mumbai";
+    setActiveChip("Mumbai");
+    fetchWeather("Mumbai");
+  </script>
+</body>
+</html>
